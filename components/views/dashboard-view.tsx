@@ -91,7 +91,7 @@ export async function DashboardSection({
         <div className="chart-card dash-empty-hero">
           <FolderKanban size={48} />
           <div className="chart-title">No projects yet</div>
-          <p className="dash-sub">Create a project and its numbers will show up here.</p>
+          <p className="dash-sub">No data yet.</p>
           <Link href="/projects" className="dash-link">
             Create a project
           </Link>
@@ -302,7 +302,7 @@ export function DashboardView({
               </table>
             </div>
           ) : (
-            <div className="empty">All clear. Nothing due in the next 14 days.</div>
+            <div className="empty">Nothing due in 14 days.</div>
           )}
         </ChartCard>
 

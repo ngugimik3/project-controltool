@@ -9,10 +9,12 @@ export function NoteComposer({
   projects,
   defaultProjectId,
   lockProject,
+  id,
 }: {
   projects: { id: string; name: string }[];
   defaultProjectId?: string;
   lockProject?: boolean;
+  id?: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(
@@ -33,7 +35,7 @@ export function NoteComposer({
   }, [state.ok, defaultProjectId]);
 
   return (
-    <section className="note-composer card">
+    <section className="note-composer card" id={id}>
       <div className="note-composer-head">
         <div className="note-composer-icon" aria-hidden>
           <NotebookPen size={18} />

@@ -11,7 +11,7 @@ export function FatView({ project, role }: { project: ProjectView; role: Role })
         subtitle={`${project.name} · factory acceptance testing`}
       />
       <Checklist project={project} kind="fat" role={role} />
-      <p className="sub">A failed FAT item creates a rework task on the Schedule tab.</p>
+      <p className="sub">Failures create rework tasks.</p>
     </div>
   );
 }

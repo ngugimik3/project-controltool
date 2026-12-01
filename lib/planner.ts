@@ -23,6 +23,10 @@ export function fmt(n: number): string {
   return Math.round(n).toLocaleString();
 }
 
+export function fmtPercent(n: number): string {
+  return `${n.toFixed(1)}%`;
+}
+
 export function fmtDate(value: string | Date | null | undefined): string {
   if (!value) return "";
   const d = typeof value === "string" ? new Date(value) : value;

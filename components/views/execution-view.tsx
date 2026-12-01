@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { CHECK_LABELS } from "@/lib/defaults";
 import type { ProjectView } from "@/lib/types";
@@ -19,6 +20,8 @@ export function ExecutionView({ project }: { project: ProjectView }) {
         title="Execution"
         subtitle={`${project.name} · delivery and acceptance modules`}
       />
+
+      <ModuleDashboard module="execution" project={project} />
 
       <div className="card">
         <div className="ct">Execution modules</div>

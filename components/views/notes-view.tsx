@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { HardHat, NotebookPen, Pin, PinOff, Trash2, Wrench } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
+import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { NoteComposer } from "@/components/notes/note-composer";
 import { NoteDialog } from "@/components/notes/note-dialog";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/note-categories";
 import { deleteNote, togglePin } from "@/lib/notes-actions";
 import { prisma } from "@/lib/prisma";
+import type { ProjectView } from "@/lib/types";
 
 const TZ = "Africa/Nairobi";
 
@@ -53,11 +55,13 @@ export function NotesView({
   selectedProjectId,
   projectId,
   projectName,
+  project,
 }: {
   searchParams: SearchParams;
   selectedProjectId?: string | null;
   projectId?: string;
   projectName?: string;
+  project?: ProjectView;
 }) {
   return (
     <div className="notes-view view-stack">
@@ -74,6 +78,7 @@ export function NotesView({
           searchParams={searchParams}
           selectedProjectId={selectedProjectId}
           projectId={projectId}
+          project={project}
         />
       </Suspense>
     </div>
@@ -84,10 +89,12 @@ async function NotesContent({
   searchParams,
   selectedProjectId,
   projectId,
+  project,
 }: {
   searchParams: SearchParams;
   selectedProjectId?: string | null;
   projectId?: string;
+  project?: ProjectView;
 }) {
   const sp = await searchParams;
   const session = await auth.api.getSession({ headers: await headers() });
@@ -148,6 +155,19 @@ async function NotesContent({
 
   const now = new Date();
   const pinned = notes.filter((n) => n.pinned);
+  const noteStats = {
+    total: notes.length,
+    pinned: pinned.length,
+    issues: notes.filter((n) => n.category === "ISSUE").length,
+    moduleNotes: notes.filter((n) =>
+      (MODULE_CATEGORIES as readonly string[]).includes(n.category),
+    ).length,
+    pinnedNotes: pinned.map((n) => ({
+      id: n.id,
+      title: n.title || n.body.slice(0, 80),
+      category: n.category,
+    })),
+  };
   const groups = new Map<string, typeof notes>();
   for (const n of notes.filter((n) => !n.pinned)) {
     const k = dayKey(n.createdAt);
@@ -178,7 +198,11 @@ async function NotesContent({
     const edited = n.updatedAt.getTime() - n.createdAt.getTime() > 1000;
     const isModule = (MODULE_CATEGORIES as readonly string[]).includes(n.category);
     return (
-      <article key={n.id} className={`note-card${isModule ? " note-card-module" : ""}`}>
+      <article
+        key={n.id}
+        id={`note-${n.id}`}
+        className={`note-card${isModule ? " note-card-module" : ""}`}
+      >
         <div className="note-card-body">
           <div className="grow" style={{ marginBottom: 4 }}>
             <span className={`note-cat note-cat-${n.category}`}>{labelFor(n.category)}</span>
@@ -239,10 +263,19 @@ async function NotesContent({
 
   return (
     <>
+      {project ? (
+        <ModuleDashboard
+          module="notes"
+          project={project}
+          noteStats={noteStats}
+        />
+      ) : null}
+
       <NoteComposer
         projects={projects}
         defaultProjectId={projectFilter || undefined}
         lockProject={Boolean(projectId)}
+        id="note-composer"
       />
 
       <div className="card notes-panel">
@@ -356,6 +389,7 @@ function Skeleton() {
   return (
     <div className="view-stack">
       <div className="sk" style={{ height: 168 }} />
+      <div className="sk" style={{ height: 260 }} />
       {[0, 1, 2].map((i) => (
         <div key={i} className="sk" style={{ height: 96 }} />
       ))}

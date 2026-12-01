@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AttachmentThumb } from "@/components/attachments";
 import { ConfirmButton } from "@/components/forms";
+import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { deleteAttachmentAction } from "@/lib/actions/attachment";
 import { CHECK_LABELS } from "@/lib/defaults";
@@ -30,6 +31,8 @@ export function DocumentsView({ project }: { project: ProjectView }) {
           </Link>
         }
       />
+
+      <ModuleDashboard module="documents" project={project} />
 
       <div className="card">
         <div className="ct">Handover documents</div>

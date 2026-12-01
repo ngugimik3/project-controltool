@@ -1,4 +1,5 @@
 import { AutoForm, ConfirmButton, SubmitForm } from "@/components/forms";
+import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import {
   addPurchaseOrderAction,
@@ -21,7 +22,9 @@ export function ProcurementView({ project, role }: { project: ProjectView; role:
         subtitle={`${project.name} · ${project.purchaseOrders.length} PO${project.purchaseOrders.length === 1 ? "" : "s"}${slipping ? ` · ${slipping} slipping` : ""}`}
       />
 
-      <div className="card">
+      <ModuleDashboard module="procurement" project={project} />
+
+      <div className="card" id="procurement-new">
         <div className="ct">New purchase order</div>
         <SubmitForm
           action={addPurchaseOrderAction}
@@ -66,7 +69,7 @@ export function ProcurementView({ project, role }: { project: ProjectView; role:
           <tbody>
             {project.purchaseOrders.length ? (
               project.purchaseOrders.map((po) => (
-                <tr key={po.id}>
+                <tr key={po.id} id={`po-${po.id}`}>
                   <td>
                     {po.item}
                     {isPoSlipping(po) ? (

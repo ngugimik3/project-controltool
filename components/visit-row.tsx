@@ -1,5 +1,10 @@
+import { AutoTextarea } from "@/components/auto-textarea";
 import { AutoForm, ConfirmButton, SubmitForm } from "@/components/forms";
-import { addVisitAction, deleteVisitAction, saveVisitAction } from "@/lib/actions/visit";
+import {
+  addVisitAction,
+  deleteVisitAction,
+  saveVisitAction,
+} from "@/lib/actions/visit";
 import { VISIT_STATUSES, VISIT_TYPES } from "@/lib/defaults";
 import type { SiteVisitView } from "@/lib/types";
 
@@ -13,7 +18,7 @@ export function VisitRow({
   canDelete: boolean;
 }) {
   return (
-    <div className="visit-row">
+    <div className="visit-row" id={`visit-${visit.id}`}>
       <AutoForm action={saveVisitAction} className="visit-form">
         <input type="hidden" name="projectId" value={projectId} />
         <input type="hidden" name="visitId" value={visit.id} />
@@ -40,7 +45,7 @@ export function VisitRow({
             aria-label="Attendees"
             name="who"
             defaultValue={visit.who}
-            placeholder="Names and roles"
+            placeholder="Names"
           />
         </label>
         <label>
@@ -49,12 +54,17 @@ export function VisitRow({
             aria-label="Purpose"
             name="purpose"
             defaultValue={visit.purpose}
-            placeholder="What must be checked"
+            placeholder="Purpose"
           />
+          
         </label>
         <label>
           <span className="kl">Status</span>
-          <select aria-label="Visit status" name="status" defaultValue={visit.status}>
+          <select
+            aria-label="Visit status"
+            name="status"
+            defaultValue={visit.status}
+          >
             {VISIT_STATUSES.map((status) => (
               <option key={status}>{status}</option>
             ))}
@@ -62,11 +72,11 @@ export function VisitRow({
         </label>
         <label className="visit-notes">
           <span className="kl">Findings</span>
-          <input
+          <AutoTextarea
             aria-label="Findings"
             name="notes"
             defaultValue={visit.notes}
-            placeholder="Key findings"
+            placeholder="Findings"
           />
         </label>
       </AutoForm>
@@ -83,10 +93,16 @@ export function VisitRow({
   );
 }
 
-export function PlanVisitForm({ projectId }: { projectId: string }) {
+export function PlanVisitForm({
+  projectId,
+  id,
+}: {
+  projectId: string;
+  id?: string;
+}) {
   return (
-    <div className="card">
-      <div className="ct">Plan a visit</div>
+    <div className="card" id={id}>
+      <div className="ct">New visit</div>
       <SubmitForm
         action={addVisitAction}
         submitLabel="Plan visit"
@@ -109,16 +125,16 @@ export function PlanVisitForm({ projectId }: { projectId: string }) {
         </label>
         <label>
           <span className="kl">Attendees</span>
-          <input name="who" placeholder="Names and roles" />
+          <input name="who" placeholder="Names" />
         </label>
         <label>
           <span className="kl">Purpose</span>
-          <input name="purpose" placeholder="What must be checked" />
+          <input name="purpose" placeholder="Purpose" />
         </label>
       </SubmitForm>
       <p className="sub">
-        Visits save automatically. Record findings and mark each visit as done when the
-        survey is complete.
+        Visits save automatically. Record findings and mark each visit as done
+        when the survey is complete.
       </p>
     </div>
   );

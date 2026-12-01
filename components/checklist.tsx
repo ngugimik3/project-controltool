@@ -12,11 +12,13 @@ export function Checklist({
   kind,
   role,
   hideAttachments,
+  id,
 }: {
   project: ProjectView;
   kind: string;
   role: Role;
   hideAttachments?: boolean;
+  id?: string;
 }) {
   const items = project.checkItems.filter((item) => item.kind === kind);
   const ok = items.filter((item) => isCheckOk(item)).length;
@@ -27,7 +29,7 @@ export function Checklist({
 
   return (
     <>
-    <div className="card">
+    <div className="card" id={id}>
       <div className="ct">
         {label} checklist: {ok} of {items.length} complete
       </div>

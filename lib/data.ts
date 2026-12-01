@@ -211,15 +211,19 @@ export const getProjectById = cache(
 );
 
 export async function getProjectOptions(): Promise<ProjectOption[]> {
-  const projects = await getProjects();
-  return projects.map((p) => ({
-    id: p.id,
-    name: p.name,
-    client: p.client,
-    type: p.type,
-    stage: p.stage,
-    contract: p.contract,
-  }));
+  // Only the fields the option lists need: this runs in the project layout
+  // for the breadcrumb switcher and must stay cheap.
+  return prisma.project.findMany({
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      name: true,
+      client: true,
+      type: true,
+      stage: true,
+      contract: true,
+    },
+  });
 }
 
 export const getSelectedProject = cache(async (): Promise<ProjectView | null> => {

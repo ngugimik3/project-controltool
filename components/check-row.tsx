@@ -63,7 +63,7 @@ export function CheckRow({
   }
 
   return (
-    <tr>
+    <tr id={`check-${item.id}`}>
       <td>
         <input
           aria-label="Item"

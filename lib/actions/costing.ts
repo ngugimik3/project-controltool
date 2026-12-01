@@ -41,6 +41,37 @@ export async function addCostLineAction(formData: FormData): Promise<ActionResul
   return { message: "Cost line added." };
 }
 
+export async function updateCostLineAction(formData: FormData): Promise<ActionResult> {
+  await requireUser();
+  const parsed = parseForm(
+    z.object({
+      projectId: zShortText.min(1),
+      lineId: zShortText.min(1),
+      code: z.string().trim().min(1, "Enter a cost code.").max(300),
+      budget: z.union([money, z.literal("")]).transform((value) => (value === "" ? 0 : value)),
+      actual: z.union([money, z.literal("")]).transform((value) => (value === "" ? 0 : value)),
+    }),
+    formData,
+  );
+  if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid cost line." };
+
+  const line = await prisma.costLine.findFirst({
+    where: { id: parsed.data.lineId, projectId: parsed.data.projectId },
+  });
+  if (!line) return { error: "That cost line was not found." };
+
+  await prisma.costLine.update({
+    where: { id: line.id },
+    data: {
+      code: parsed.data.code,
+      budget: parsed.data.budget,
+      actual: parsed.data.actual,
+    },
+  });
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function deleteCostLineAction(formData: FormData): Promise<ActionResult> {
   const user = await requireUser();
   if (!can(user.role, "admin", "superadmin")) {
