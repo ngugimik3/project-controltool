@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/roles";
+import { memberError } from "@/lib/membership";
 import { logActivity } from "@/lib/activity";
 import { prisma } from "@/lib/prisma";
 import { CHECK_KINDS } from "@/lib/defaults";
@@ -26,7 +26,7 @@ async function loadCheck(projectId: string, itemId: string) {
 }
 
 export async function updateCheckItemAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -37,6 +37,9 @@ export async function updateCheckItemAction(formData: FormData): Promise<ActionR
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid item." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const { project, item } = await loadCheck(parsed.data.projectId, parsed.data.itemId);
   if (!project || !item) return { error: "That checklist item was not found." };
@@ -63,6 +66,9 @@ export async function setCheckResultAction(formData: FormData): Promise<ActionRe
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid result." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const { project, item } = await loadCheck(parsed.data.projectId, parsed.data.itemId);
   if (!project || !item) return { error: "That checklist item was not found." };
@@ -122,6 +128,9 @@ export async function addCheckItemAction(formData: FormData): Promise<ActionResu
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid item." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await prisma.project.findUnique({
     where: { id: parsed.data.projectId },
@@ -157,10 +166,7 @@ export async function addCheckItemAction(formData: FormData): Promise<ActionResu
 }
 
 export async function deleteCheckItemAction(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  if (!can(user.role, "admin", "superadmin")) {
-    return { error: "Only admins can delete checklist items." };
-  }
+  await requireUser("admin", "superadmin");
   const parsed = parseForm(
     z.object({ projectId: zShortText.min(1), itemId: zShortText.min(1) }),
     formData,
@@ -188,6 +194,9 @@ export async function setCheckStatusAction(formData: FormData): Promise<ActionRe
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid status." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const { project, item } = await loadCheck(parsed.data.projectId, parsed.data.itemId);
   if (!project || !item) return { error: "That step was not found." };
@@ -208,7 +217,7 @@ export async function setCheckStatusAction(formData: FormData): Promise<ActionRe
 }
 
 export async function setNoteAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -218,6 +227,9 @@ export async function setNoteAction(formData: FormData): Promise<ActionResult> {
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid comment." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   await prisma.note.upsert({
     where: { projectId_key: { projectId: parsed.data.projectId, key: parsed.data.key } },
@@ -244,6 +256,9 @@ export async function addCheckReviewAction(formData: FormData): Promise<ActionRe
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid review." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const { project, item } = await loadCheck(parsed.data.projectId, parsed.data.itemId);
   if (!project || !item) return { error: "That checklist item was not found." };
@@ -284,6 +299,9 @@ export async function addStageReviewAction(formData: FormData): Promise<ActionRe
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid review." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await prisma.project.findUnique({
     where: { id: parsed.data.projectId },
@@ -326,6 +344,9 @@ export async function signOffAction(formData: FormData): Promise<ActionResult> {
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid sign-off." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await prisma.project.findUnique({
     where: { id: parsed.data.projectId },

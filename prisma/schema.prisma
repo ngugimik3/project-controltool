@@ -173,6 +173,7 @@ model PurchaseOrder {
   status     Int      @default(0)
   waybill    String   @default("")  
   createdAt  DateTime @default(now())
+  handledBy String @default("")
 
   @@index([projectId])
   @@map("purchase_orders")
@@ -345,4 +346,16 @@ model ProjectNote {
 
   @@index([projectId, createdAt])
   @@index([createdAt])
+}
+// ---------- Project Members ----------
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  addedBy   String
+  createdAt DateTime @default(now())
+
+
+  @@unique([projectId, userId])
+  @@index([userId])
 }

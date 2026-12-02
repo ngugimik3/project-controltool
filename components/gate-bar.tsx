@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { STAGE_TAB, STAGES } from "@/lib/constants";
+import { projectTabHref } from "@/lib/navigation";
 import { can, type Role } from "@/lib/roles";
 import type { ProjectView } from "@/lib/types";
 import { GateButton } from "./gate-button";
@@ -22,7 +23,7 @@ export function GateBar({ project, role }: { project: ProjectView | null; role: 
     const className = `gate-chip ${kind}`;
     if (tab && kind !== "cur") {
       return (
-        <Link key={label} href={`/${tab}`} className={className}>
+        <Link key={label} href={projectTabHref(project.id, tab)} className={className}>
           {label}
         </Link>
       );
@@ -66,7 +67,7 @@ export function GateBar({ project, role }: { project: ProjectView | null; role: 
               index === current ? "cur" : index < current ? "done" : "";
             if (tab && index !== current) {
               return (
-                <Link key={stage} href={`/${tab}`} className={className}>
+                <Link key={stage} href={projectTabHref(project.id, tab)} className={className}>
                   {stage}
                 </Link>
               );

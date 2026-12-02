@@ -28,7 +28,7 @@ export async function loginAction(
 
   try {
     await auth.api.signInUsername({
-      body: { username, password },
+      body: { username: username.toLowerCase(), password },
       headers: await headers(),
     });
   } catch (error) {

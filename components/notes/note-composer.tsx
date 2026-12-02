@@ -49,6 +49,16 @@ export function NoteComposer({
       </div>
 
       <form ref={formRef} action={formAction} className="note-composer-form">
+        <label className="note-composer-field note-composer-type">
+          <span>Type</span>
+          <select name="category" defaultValue="SITE">
+            {ENGINEER_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
         <textarea
           name="body"
           rows={3}
@@ -57,16 +67,6 @@ export function NoteComposer({
           className="note-composer-input"
         />
         <div className="note-composer-toolbar">
-          <label className="note-composer-field">
-            <span>Type</span>
-            <select name="category" defaultValue="SITE">
-              {ENGINEER_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </label>
           {lockProject && defaultProjectId ? (
             <input type="hidden" name="projectId" value={defaultProjectId} />
           ) : (

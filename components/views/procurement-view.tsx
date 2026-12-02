@@ -36,6 +36,7 @@ export function ProcurementView({ project, role }: { project: ProjectView; role:
           <input type="hidden" name="projectId" value={project.id} />
           <input name="item" placeholder="Component" required />
           <input name="supplier" placeholder="Supplier" required />
+          <input name="handledBy" placeholder="Handled by (your name)" required />
           <label>
             <span className="kl">Need by</span>
             <input type="date" name="needBy" required />
@@ -58,6 +59,7 @@ export function ProcurementView({ project, role }: { project: ProjectView; role:
             <tr>
               <th>Item</th>
               <th>Supplier</th>
+              <th>Handled by</th>
               <th>Need by</th>
               <th>Promised</th>
               <th>Waybill / ETA</th>
@@ -79,6 +81,7 @@ export function ProcurementView({ project, role }: { project: ProjectView; role:
                     ) : null}
                   </td>
                   <td>{po.supplier}</td>
+                  <td>{po.handledBy || "—"}</td>
                   <td>{po.needBy}</td>
                   <td className={isPoSlipping(po) ? "warn" : undefined}>{po.promisedBy}</td>
                   <td>
@@ -123,7 +126,7 @@ export function ProcurementView({ project, role }: { project: ProjectView; role:
               ))
             ) : (
               <tr>
-                <td colSpan={8} className="empty">
+                <td colSpan={9} className="empty">
                   No purchase orders yet.
                 </td>
               </tr>

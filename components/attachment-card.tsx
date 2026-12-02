@@ -7,10 +7,12 @@ export function AttachmentCard({
   project,
   scope,
   locked,
+  canDelete = false,
 }: {
   project: ProjectView;
   scope: string;
   locked?: boolean;
+  canDelete?: boolean;
 }) {
   const attachments = project.attachments.filter(
     (attachment) => attachment.checkItemId === null && attachment.scope === scope,
@@ -38,13 +40,15 @@ export function AttachmentCard({
               <div className="at" key={attachment.id}>
                 <AttachmentThumb attachment={attachment} />
                 <small title={attachment.name}>{attachment.name}</small>
-                <ConfirmButton
-                  action={deleteAttachmentAction}
-                  fields={{ projectId: project.id, attachmentId: attachment.id }}
-                  label="Remove"
-                  confirm="Remove this file?"
-                  className="btn btd"
-                />
+                {canDelete ? (
+                  <ConfirmButton
+                    action={deleteAttachmentAction}
+                    fields={{ projectId: project.id, attachmentId: attachment.id }}
+                    label="Remove"
+                    confirm="Remove this file?"
+                    className="btn btd"
+                  />
+                ) : null}
               </div>
             );
           })

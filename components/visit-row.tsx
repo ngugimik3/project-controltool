@@ -56,7 +56,6 @@ export function VisitRow({
             defaultValue={visit.purpose}
             placeholder="Purpose"
           />
-          
         </label>
         <label>
           <span className="kl">Status</span>
@@ -72,6 +71,8 @@ export function VisitRow({
         </label>
         <label className="visit-notes">
           <span className="kl">Findings</span>
+          <span>
+        </span>n
           <AutoTextarea
             aria-label="Findings"
             name="notes"

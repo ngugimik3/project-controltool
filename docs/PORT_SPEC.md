@@ -69,6 +69,9 @@ Commissioning, SAT, Training, Handover, Closed` (indices 0–9).
 - Username + password, `Sign in to continue`, error
   `Invalid username or password.`
 - Port uses Better Auth username login; no `admin/admin123` fallback.
+- The login page also offers `Sign in with Zoho` (Better Auth generic OAuth).
+  Zoho sign-up is disabled: an admin adds the engineer on the Settings tab
+  first, and the Zoho account is linked by email on first sign-in.
 - Deactivated users cannot sign in (`This account is deactivated. Ask an admin.`)
   and an existing session must be rejected by `getCurrentUser`.
 
@@ -112,6 +115,10 @@ Server-side matrix for the port (same as CSS):
 | View activity log / backup | no | yes | yes |
 
 `getCurrentUser` must return `null`/redirect for `active = false`.
+
+`user` is labelled **Engineer** in the UI. Admins and superadmins see every
+project; engineers only see the projects they are appointed to (`ProjectMember`,
+managed from the project overview).
 
 ---
 
@@ -637,6 +644,8 @@ activation, role changes, activity log and settings.
    - Change role (not own last superadmin demotion).
    - Delete (not own account). Prefer deactivate over delete.
 2. **Settings** (admin+superadmin):
+   - Engineer roster: add an engineer with full name and work email; they are
+     emailed a welcome note and sign in with Zoho.
    - Project types (legacy `TY` / `pm:t`, `Setting.projectTypes`).
    - Task roles (legacy `RR` / `pm:r`, `Setting.taskRoles`).
    - Legacy category/role add controls also live on Projects/Schedule and are
@@ -790,8 +799,11 @@ No blocking schema gap prevents the port. Items requiring a decision:
 7. **Attachment legacy `st` is a string scope**. Schema has `scope` + optional
    `checkItemId`; use `scope='item'` + `checkItemId` for per-item photos, or
    `scope=<kind>` for tab attachments. No schema change.
-8. **No per-project authorization**. Legacy roles are global. Port keeps global
-   roles. No schema change.
+8. **Per-project authorization** (added after the port). Legacy roles are
+   global, so the port adds a `ProjectMember` table: admins and superadmins see
+   every project, engineers only the projects they are appointed to. Membership
+   is enforced in `lib/access.ts`, `lib/membership.ts`, the project queries in
+   `lib/data.ts`, the attachment route and the write actions.
 9. **Legacy duplicate Admin implementations**: final Admin has no Users; earlier
    has Users. Task explicitly requires Users. Port will include Users.
 10. **Backup import** could create large/duplicate data. Proposal: export JSON

@@ -1,3 +1,5 @@
+import { visibleProjectWhere } from "@/lib/membership";
+import { normalizeRole } from "@/lib/roles";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import type { Prisma } from "@/generated/prisma/client";
@@ -140,6 +142,7 @@ function mapProject(project: ProjectRow): ProjectView {
       cost: po.cost,
       status: po.status,
       waybill: po.waybill,
+      handledBy: po.handledBy,
     })),
     checkItems: project.checkItems.map<CheckItemView>((check) => ({
       id: check.id,
@@ -193,6 +196,7 @@ function mapProject(project: ProjectRow): ProjectView {
 
 export const getProjects = cache(async (): Promise<ProjectView[]> => {
   const projects = await prisma.project.findMany({
+    where: await visibleProjectWhere(),
     orderBy: { createdAt: "asc" },
     include: projectInclude,
   });
@@ -202,8 +206,8 @@ export const getProjects = cache(async (): Promise<ProjectView[]> => {
 export const getProjectById = cache(
   async (projectId: string): Promise<ProjectView | null> => {
     if (!projectId) return null;
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
+    const project = await prisma.project.findFirst({
+      where: { AND: [{ id: projectId }, await visibleProjectWhere()] },
       include: projectInclude,
     });
     return project ? mapProject(project) : null;
@@ -214,6 +218,7 @@ export async function getProjectOptions(): Promise<ProjectOption[]> {
   // Only the fields the option lists need: this runs in the project layout
   // for the breadcrumb switcher and must stay cheap.
   return prisma.project.findMany({
+    where: await visibleProjectWhere(),
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -283,6 +288,7 @@ export async function getUsers() {
   });
   return users.map((user) => ({
     ...user,
+    role: normalizeRole(user.role),
     lastLoginAt: iso(user.lastLoginAt),
     createdAt: user.createdAt.toISOString(),
   }));

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getAttachment } from "@/lib/data";
+import { seesAll, isMember } from "@/lib/membership";
 
 export async function GET(
   _request: NextRequest,
@@ -12,6 +13,9 @@ export async function GET(
   const { id } = await params;
   const attachment = await getAttachment(id);
   if (!attachment) return new Response("Not found", { status: 404 });
+  if (!seesAll(user.role) && !(await isMember(user.id, attachment.projectId))) {
+    return new Response("Not found", { status: 404 });
+  }
 
   const filename = attachment.name.replace(/["\\\r\n]/g, "_");
   const inline =

@@ -163,21 +163,25 @@ export function AttachmentThumb({
 function AttachmentTile({
   attachment,
   projectId,
+  canDelete,
 }: {
   attachment: AttachmentMeta;
   projectId: string;
+  canDelete: boolean;
 }) {
   return (
     <div className="at" style={{ width: 56 }}>
       <AttachmentThumb attachment={attachment} small />
       <small title={attachment.name}>{attachment.name}</small>
-      <ConfirmButton
-        action={deleteAttachmentAction}
-        fields={{ projectId, attachmentId: attachment.id }}
-        label="Remove"
-        confirm="Remove this file?"
-        className="btn btd"
-      />
+      {canDelete ? (
+        <ConfirmButton
+          action={deleteAttachmentAction}
+          fields={{ projectId, attachmentId: attachment.id }}
+          label="Remove"
+          confirm="Remove this file?"
+          className="btn btd"
+        />
+      ) : null}
     </div>
   );
 }
@@ -188,12 +192,14 @@ export function AttachmentStrip({
   scope,
   itemId,
   locked,
+  canDelete = false,
 }: {
   attachments: AttachmentMeta[];
   projectId: string;
   scope: string;
   itemId: string;
   locked?: boolean;
+  canDelete?: boolean;
 }) {
   return (
     <div className="ph" style={{ marginTop: 4, alignItems: "center" }}>
@@ -202,6 +208,7 @@ export function AttachmentStrip({
           key={attachment.id}
           attachment={attachment}
           projectId={projectId}
+          canDelete={canDelete}
         />
       ))}
       {locked ? null : (

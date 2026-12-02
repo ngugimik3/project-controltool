@@ -126,6 +126,7 @@ export function CheckRow({
           scope={item.kind}
           itemId={item.id}
           locked={locked}
+          canDelete={canDelete}
         />
       </td>
       <td>

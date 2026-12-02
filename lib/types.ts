@@ -54,6 +54,7 @@ export interface PurchaseOrderView {
   cost: number;
   status: number;
   waybill: string;
+  handledBy: string;
 }
 
 export interface StageReviewView extends ReviewView {

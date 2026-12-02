@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/roles";
+import { memberError } from "@/lib/membership";
 import { logActivity } from "@/lib/activity";
 import { prisma } from "@/lib/prisma";
 import { parseForm, zDate, zShortText } from "@/lib/validation";
@@ -42,6 +42,9 @@ export async function addVisitAction(formData: FormData): Promise<ActionResult> 
   const user = await requireUser();
   const parsed = parseForm(z.object(visitFields()), formData);
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid visit." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await projectName(parsed.data.projectId);
   if (!project) return { error: "That project no longer exists." };
@@ -77,6 +80,9 @@ export async function saveVisitAction(formData: FormData): Promise<ActionResult>
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid visit." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const [project, visit] = await Promise.all([
     projectName(parsed.data.projectId),
@@ -109,10 +115,7 @@ export async function saveVisitAction(formData: FormData): Promise<ActionResult>
 }
 
 export async function deleteVisitAction(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  if (!can(user.role, "admin", "superadmin")) {
-    return { error: "Only admins can delete visits." };
-  }
+  await requireUser("admin", "superadmin");
   const parsed = parseForm(
     z.object({ projectId: zShortText.min(1), visitId: zShortText.min(1) }),
     formData,

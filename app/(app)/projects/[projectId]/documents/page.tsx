@@ -3,8 +3,8 @@ import { DocumentsView } from "@/components/views/documents-view";
 import { projectPageData } from "@/lib/project-page";
 
 async function Content({ params }: { params: Promise<{ projectId: string }> }) {
-  const { project } = await projectPageData(params);
-  return <DocumentsView project={project} />;
+  const { user, project } = await projectPageData(params);
+  return <DocumentsView project={project} role={user.role} />;
 }
 
 export default function DocumentsPage({

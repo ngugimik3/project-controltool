@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppointPanel } from "@/components/appoint-panel";
 import { AutoForm, SubmitForm } from "@/components/forms";
 import { PageHeader } from "@/components/page-header";
 import { ParamRow } from "@/components/param-row";
@@ -167,6 +168,10 @@ export function ProjectOverviewView({
           </SubmitForm>
         </div>
       </div>
+
+      {can(role, "admin", "superadmin") ? (
+        <AppointPanel projectId={project.id} />
+      ) : null}
 
       {can(role, "admin", "superadmin") ? (
         <div className="card">

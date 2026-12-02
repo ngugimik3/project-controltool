@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import { HardHat, NotebookPen, Pin, PinOff, Trash2, Wrench } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { NoteComposer } from "@/components/notes/note-composer";
 import { NoteDialog } from "@/components/notes/note-dialog";
-import { auth } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { seesAll, visibleProjectIds } from "@/lib/membership";
 import {
   CATEGORIES,
   ENGINEER_CATEGORIES,
@@ -97,11 +97,10 @@ async function NotesContent({
   project?: ProjectView;
 }) {
   const sp = await searchParams;
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return <p className="empty">Please sign in.</p>;
+  const user = await getCurrentUser();
+  if (!user) return <p className="empty">Please sign in.</p>;
 
-  const role = (session.user as { role?: string }).role;
-  const isAdmin = role === "admin" || role === "superadmin";
+  const isAdmin = seesAll(user.role);
   const projectFilter = projectId
     ? projectId
     : sp.project !== undefined
@@ -119,8 +118,20 @@ async function NotesContent({
       ? categoryOk
       : undefined;
 
+  const allowedProjectIds = await visibleProjectIds();
+  const visibility: Prisma.ProjectNoteWhereInput | null =
+    allowedProjectIds === null
+      ? null
+      : {
+          OR: [
+            { projectId: { in: allowedProjectIds } },
+            { projectId: null, createdById: user.id },
+          ],
+        };
+
   const where: Prisma.ProjectNoteWhereInput = {
     ...(projectFilter ? { projectId: projectFilter } : {}),
+    ...(visibility ? { AND: [visibility] } : {}),
     ...(categoryFilter
       ? { category: categoryFilter }
       : scope === "all"
@@ -147,7 +158,12 @@ async function NotesContent({
       take: 200,
     }),
     prisma.project.findMany({
-      where: projectId ? { id: projectId } : undefined,
+      where:
+        allowedProjectIds === null
+          ? projectId
+            ? { id: projectId }
+            : undefined
+          : { id: { in: projectId ? [projectId] : allowedProjectIds } },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -194,7 +210,7 @@ async function NotesContent({
   };
 
   const renderNote = (n: (typeof notes)[number]) => {
-    const canEdit = n.createdById === session.user.id || isAdmin;
+    const canEdit = n.createdById === user.id || isAdmin;
     const edited = n.updatedAt.getTime() - n.createdAt.getTime() > 1000;
     const isModule = (MODULE_CATEGORIES as readonly string[]).includes(n.category);
     return (
