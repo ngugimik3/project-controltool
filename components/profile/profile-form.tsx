@@ -100,7 +100,7 @@ export function ProfileForm({ profile }: { profile: ProfileView }) {
         <button type="submit" className="btn btp" disabled={pending}>
           {pending ? "Saving…" : "Save changes"}
         </button>
-        <span className="sub">Your name and avatar update everywhere in the app.</span>
+        <span className="sub">Shown across the app.</span>
       </div>
     </form>
   );

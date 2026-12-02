@@ -63,7 +63,7 @@ export function CheckRow({
   }
 
   return (
-    <tr>
+    <tr id={`check-${item.id}`}>
       <td>
         <input
           aria-label="Item"
@@ -126,6 +126,7 @@ export function CheckRow({
           scope={item.kind}
           itemId={item.id}
           locked={locked}
+          canDelete={canDelete}
         />
       </td>
       <td>

@@ -1,4 +1,5 @@
-import { betterAuth } from "better-auth";
+import { genericOAuth } from "better-auth/plugins";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { username } from "better-auth/plugins";
 import { headers } from "next/headers";
@@ -8,10 +9,67 @@ import { baseOptions } from "./auth-config";
 import { prisma } from "./prisma";
 import { normalizeRole, type Role } from "./roles";
 
+const sharedOptions = baseOptions as BetterAuthOptions;
+const existingAccount = sharedOptions.account;
+const existingAccountLinking = existingAccount?.accountLinking;
+const existingTrustedProviders = existingAccountLinking?.trustedProviders;
+const trustedProviders = Array.isArray(existingTrustedProviders)
+  ? Array.from(new Set([...existingTrustedProviders, "zoho"]))
+  : ["zoho"];
+
 export const auth = betterAuth({
   ...baseOptions,
+  account: {
+    ...existingAccount,
+    accountLinking: {
+      ...existingAccountLinking,
+      trustedProviders,
+    },
+  },
   // nextCookies() must be the last plugin.
-  plugins: [username(), nextCookies()],
+  plugins: [
+    genericOAuth({
+      config: [
+        {
+          providerId: "zoho",
+          clientId: process.env.ZOHO_CLIENT_ID!,
+          clientSecret: process.env.ZOHO_CLIENT_SECRET!,
+          authorizationUrl: "https://accounts.zoho.eu/oauth/v2/auth",
+          tokenUrl: "https://accounts.zoho.eu/oauth/v2/token",
+          scopes: ["AaaServer.profile.READ"],
+          accessType: "offline",
+          getUserInfo: async (tokens) => {
+            const res = await fetch("https://accounts.zoho.eu/oauth/user/info", {
+              headers: {
+                Authorization: `Zoho-oauthtoken ${tokens.accessToken}`,
+              },
+            });
+            if (!res.ok) return null;
+
+            const profile = await res.json();
+            const email = profile.Email;
+            if (!email) return null;
+
+            return {
+              id: String(profile.ZUID ?? email),
+              email,
+              name:
+                profile.Display_Name ||
+                [profile.First_Name, profile.Last_Name]
+                  .filter(Boolean)
+                  .join(" ") ||
+                email.split("@")[0],
+              emailVerified: true,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            };
+          },
+        },
+      ],
+    }),
+    username(),
+    nextCookies(),
+  ],
 });
 
 export interface SessionUser {

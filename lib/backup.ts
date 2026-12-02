@@ -93,6 +93,7 @@ export async function buildBackup() {
         cost: po.cost,
         status: po.status,
         waybill: po.waybill,
+        handledBy: po.handledBy,
         createdAt: po.createdAt.toISOString(),
       })),
       checkItems: project.checkItems.map((item) => ({
@@ -178,6 +179,7 @@ export async function importBackup(payload: unknown, actor: string): Promise<num
 
   await prisma.$transaction(
     async (tx) => {
+      await tx.projectMember.deleteMany();
       await tx.project.deleteMany();
 
       for (const project of projects) {
@@ -248,6 +250,7 @@ export async function importBackup(payload: unknown, actor: string): Promise<num
               cost: number(po.cost),
               status: Math.max(0, Math.min(8, Math.round(number(po.status)))),
               waybill: text(po.waybill),
+              handledBy: text(po.handledBy),
               createdAt: date(po.createdAt ?? new Date(), "purchase order createdAt"),
             })),
           });

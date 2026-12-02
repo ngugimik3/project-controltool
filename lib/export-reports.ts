@@ -367,6 +367,7 @@ export async function buildCostingWorkbook(project: ProjectView): Promise<{
     "Cost",
     "Status",
     "Waybill",
+    "Handled by",
     "Slipping",
   ];
   styleHeaderRow(pos.getRow(1), poHeaders.length);
@@ -392,8 +393,9 @@ export async function buildCostingWorkbook(project: ProjectView): Promise<{
     money(dataRow.getCell(5), po.cost);
     dataRow.getCell(6).value = PO_STATUS[po.status] ?? PO_STATUS[0];
     dataRow.getCell(7).value = po.waybill;
-    dataRow.getCell(8).value = slipping ? "Yes" : "No";
-    paintStatus(dataRow.getCell(8), slipping ? "bad" : "good");
+    dataRow.getCell(8).value = po.handledBy;
+    dataRow.getCell(9).value = slipping ? "Yes" : "No";
+    paintStatus(dataRow.getCell(9), slipping ? "bad" : "good");
   });
 
   pos.autoFilter = {

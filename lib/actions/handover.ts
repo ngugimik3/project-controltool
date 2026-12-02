@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { memberError } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
 import { parseForm, zShortText } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
 export async function saveHandoverRefAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -18,6 +19,9 @@ export async function saveHandoverRefAction(formData: FormData): Promise<ActionR
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid reference." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const doc = await prisma.handoverDoc.findFirst({
     where: { id: parsed.data.docId, projectId: parsed.data.projectId },
@@ -33,7 +37,7 @@ export async function saveHandoverRefAction(formData: FormData): Promise<ActionR
 }
 
 export async function toggleHandoverReadyAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -42,6 +46,9 @@ export async function toggleHandoverReadyAction(formData: FormData): Promise<Act
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid document." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const doc = await prisma.handoverDoc.findFirst({
     where: { id: parsed.data.docId, projectId: parsed.data.projectId },

@@ -33,7 +33,7 @@ export function TaskRow({
   );
 
   return (
-    <tr>
+    <tr id={`task-${task.id}`}>
       <td>
         <input
           aria-label="Task"

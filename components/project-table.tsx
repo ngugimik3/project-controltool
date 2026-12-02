@@ -14,7 +14,7 @@ export function ProjectTable({
   role: Role;
 }) {
   if (!projects.length) {
-    return <div className="empty">No projects yet. Create one on the Projects tab.</div>;
+    return <div className="empty">No projects yet.</div>;
   }
 
   return (

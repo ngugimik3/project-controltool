@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { memberError } from "@/lib/membership";
 import { logActivity } from "@/lib/activity";
 import { prisma } from "@/lib/prisma";
 import {
@@ -21,7 +22,7 @@ export async function uploadAttachmentsAction(formData: FormData): Promise<Actio
   const itemId = String(formData.get("itemId") ?? "");
   if (
     !projectId ||
-    !([...CHECK_KINDS, "support"] as readonly string[]).includes(scope)
+    !([...CHECK_KINDS, "support", "documents"] as readonly string[]).includes(scope)
   ) {
     return { error: "Invalid attachment destination." };
   }
@@ -31,6 +32,9 @@ export async function uploadAttachmentsAction(formData: FormData): Promise<Actio
     select: { id: true, name: true, signedBy: true },
   });
   if (!project) return { error: "That project no longer exists." };
+  if (await memberError(user, project.id)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   let checkItemId: string | null = null;
   let kind = scope;
@@ -89,7 +93,7 @@ export async function uploadAttachmentsAction(formData: FormData): Promise<Actio
 }
 
 export async function deleteAttachmentAction(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
+  const user = await requireUser("admin", "superadmin");
   const parsed = parseForm(
     z.object({ projectId: zShortText.min(1), attachmentId: zShortText.min(1) }),
     formData,

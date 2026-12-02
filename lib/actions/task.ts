@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireProjectAccess } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/roles";
+import { memberError } from "@/lib/membership";
 import { logActivity } from "@/lib/activity";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/data";
@@ -87,6 +87,9 @@ export async function saveTaskAction(formData: FormData): Promise<ActionResult> 
   if (parsed.data.end < parsed.data.start) {
     return { error: "The end date cannot be before the start date." };
   }
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await loadProject(parsed.data.projectId);
   const task = project?.tasks.find((item) => item.id === parsed.data!.taskId);
@@ -147,6 +150,9 @@ export async function addTaskAction(formData: FormData): Promise<ActionResult> {
   if (parsed.data.end < parsed.data.start) {
     return { error: "The end date cannot be before the start date." };
   }
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await loadProject(parsed.data.projectId);
   if (!project) return { error: "That project no longer exists." };
@@ -178,10 +184,7 @@ export async function addTaskAction(formData: FormData): Promise<ActionResult> {
 }
 
 export async function deleteTaskAction(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  if (!can(user.role, "admin", "superadmin")) {
-    return { error: "Only admins can delete tasks." };
-  }
+  await requireUser("admin", "superadmin");
   const parsed = parseForm(
     z.object({ projectId: zShortText.min(1), taskId: zShortText.min(1) }),
     formData,
@@ -211,6 +214,9 @@ export async function nextTaskStatusAction(formData: FormData): Promise<ActionRe
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid task." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await loadProject(parsed.data.projectId);
   const task = project?.tasks.find((item) => item.id === parsed.data!.taskId);
@@ -231,7 +237,7 @@ export async function nextTaskStatusAction(formData: FormData): Promise<ActionRe
 }
 
 export async function addTaskRoleAction(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
+  const user = await requireUser("admin", "superadmin");
   const parsed = parseForm(
     z.object({
       name: z.string().trim().min(1, "Type the role name first.").max(120),
@@ -251,7 +257,7 @@ export async function addTaskRoleAction(formData: FormData): Promise<ActionResul
 }
 
 export async function saveGanttAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -264,6 +270,9 @@ export async function saveGanttAction(formData: FormData): Promise<ActionResult>
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid period." };
   if (parsed.data.from && parsed.data.to && parsed.data.to <= parsed.data.from) {
     return { error: "The To date must be after the From date." };
+  }
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
   }
 
   const project = await prisma.project.findUnique({

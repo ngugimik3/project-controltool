@@ -14,6 +14,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import type { TabKey } from "./constants";
 import type { Role } from "./roles";
 
 export type NavScope = "global" | "project" | "admin";
@@ -61,6 +62,34 @@ export function navHref(item: NavItem, projectId?: string | null): string {
   if (item.href) return item.href;
   if (!projectId) return "/projects";
   return item.segment ? `/projects/${projectId}/${item.segment}` : `/projects/${projectId}`;
+}
+
+/**
+ * Legacy flat tab key → segment under /projects/:id. Keys that have no page of
+ * their own (dashboard, projects, admin) resolve to the project overview so a
+ * stale tab never produces a 404.
+ */
+const PROJECT_TAB_SEGMENT: Record<TabKey, string> = {
+  dashboard: "",
+  projects: "",
+  admin: "",
+  survey: "survey",
+  schedule: "schedule",
+  procurement: "procurement",
+  notes: "notes",
+  fat: "fat",
+  install: "install",
+  commis: "commis",
+  sat: "sat",
+  training: "training",
+  support: "support",
+  handover: "handover",
+  costing: "costing",
+};
+
+export function projectTabHref(projectId: string, tab: TabKey): string {
+  const segment = PROJECT_TAB_SEGMENT[tab];
+  return segment ? `/projects/${projectId}/${segment}` : `/projects/${projectId}`;
 }
 
 export function canSeeNavItem(item: NavItem, role: Role): boolean {

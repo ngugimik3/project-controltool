@@ -85,6 +85,7 @@ export function SatView({
         project={project}
         scope="sat"
         locked={Boolean(project.signedBy)}
+        canDelete={role === "admin" || role === "superadmin"}
       />
     </div>
   );
@@ -130,7 +131,11 @@ export function SupportView({
           hideAttachments
         />
       ))}
-      <AttachmentCard project={project} scope="support" />
+      <AttachmentCard
+        project={project}
+        scope="support"
+        canDelete={role === "admin" || role === "superadmin"}
+      />
     </div>
   );
 }

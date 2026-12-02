@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { ZohoButton } from "@/components/zoho-button";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in" };
@@ -22,7 +23,8 @@ async function LoginGate() {
         </div>
         <div className="lc">
           <h2>Project Control</h2>
-          <p className="sub">Sign in to manage delivery from survey to handover.</p>
+          <p className="sub">Sign in to continue.</p>
+          <ZohoButton />
           <LoginForm />
         </div>
         <p className="login-foot">Know how through experience</p>

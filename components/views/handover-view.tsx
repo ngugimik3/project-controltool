@@ -1,4 +1,5 @@
 import { ActionButton, AutoForm } from "@/components/forms";
+import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { saveHandoverRefAction, toggleHandoverReadyAction } from "@/lib/actions/handover";
 import { handoverReadiness } from "@/lib/handover";
@@ -13,6 +14,8 @@ export function HandoverView({ project }: { project: ProjectView }) {
         title="Handover"
         subtitle={`${project.name} · closeout pack readiness`}
       />
+
+      <ModuleDashboard module="handover" project={project} />
 
       <div className="card">
         <div className="ct">Readiness</div>
@@ -46,7 +49,7 @@ export function HandoverView({ project }: { project: ProjectView }) {
         <div className="ct">Documents</div>
         {project.docs.length ? (
           project.docs.map((doc) => (
-            <div className="irow" key={doc.id}>
+            <div className="irow" key={doc.id} id={`doc-${doc.id}`}>
               <span className="b">{doc.slot}</span>
               <AutoForm action={saveHandoverRefAction}>
                 <input type="hidden" name="projectId" value={project.id} />

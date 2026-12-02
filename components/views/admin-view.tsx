@@ -71,7 +71,7 @@ export function AdminView({
             />
           </SubmitForm>
         ) : (
-          <p className="sub">Only superadmins can import backups or manage users.</p>
+          <p className="sub">Superadmin only.</p>
         )}
       </div>
 
