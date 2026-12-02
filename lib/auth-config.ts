@@ -8,6 +8,11 @@ const extraOrigins = (process.env.TRUSTED_ORIGINS ?? "")
   .map((value) => value.trim())
   .filter(Boolean);
 
+const allowedEmailDomains = (process.env.AUTH_ALLOWED_EMAIL_DOMAINS ?? "")
+  .split(",")
+  .map((value) => value.trim().toLowerCase())
+  .filter(Boolean);
+
 /** Shared options. The Next.js instance in lib/auth.ts adds the cookie plugin. */
 export const baseOptions = {
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -20,6 +25,17 @@ export const baseOptions = {
         defaultValue: "user",
         input: false,
       },
+    },
+    validateUserInfo: ({ user }) => {
+      if (!allowedEmailDomains.length) return;
+      const email = String(user.email ?? "").toLowerCase();
+      const domain = email.split("@")[1] ?? "";
+      if (!allowedEmailDomains.includes(domain)) {
+        return {
+          error: "email_domain_not_allowed",
+          errorDescription: "This email domain is not allowed to sign in.",
+        };
+      }
     },
   },
   session: { expiresIn: 60 * 60 * 24 * 7 },
