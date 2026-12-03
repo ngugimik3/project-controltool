@@ -73,7 +73,7 @@ export function ChangePasswordForm() {
           {pending ? "Updating…" : "Change password"}
         </button>
       </div>
-      <p className="sub">Changing your password signs out your other sessions.</p>
+      <p className="sub">Signs out other devices.</p>
     </form>
   );
 }

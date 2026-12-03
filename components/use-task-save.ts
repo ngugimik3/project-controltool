@@ -28,7 +28,7 @@ function draftFromTask(task: TaskView): TaskDraft {
   };
 }
 
-/** Changes whenever the server copy of the task changes. */
+/**  It Changes whenever the server copy of the task changes. */
 function taskKey(task: TaskView): string {
   return [
     task.id,

@@ -137,7 +137,7 @@ function SidebarProvider({
           } as React.CSSProperties
         }
         className={cn(
-          "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
+          "group/sidebar-wrapper flex min-h-svh w-full bg-page has-data-[variant=inset]:bg-page",
           className
         )}
         {...props}
@@ -190,8 +190,6 @@ function Sidebar({
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-              backgroundImage:
-                "linear-gradient(165deg, #0d4a73 0%, var(--sidebar) 46%, #07263d 100%)",
             } as React.CSSProperties
           }
           side={side}
@@ -243,11 +241,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex size-full flex-col overflow-hidden bg-sidebar shadow-[inset_-1px_0_0_rgba(255,255,255,0.06)] group-data-[variant=floating]:rounded-xl group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border group-data-[variant=inset]:rounded-xl group-data-[variant=inset]:shadow-[0_18px_44px_rgba(7,38,61,0.18)] group-data-[variant=inset]:ring-1 group-data-[variant=inset]:ring-sidebar-border"
-          style={{
-            backgroundImage:
-              "linear-gradient(165deg, #0d4a73 0%, var(--sidebar) 46%, #07263d 100%)",
-          }}
+          className="flex size-full flex-col overflow-hidden bg-sidebar shadow-[inset_-1px_0_0_rgba(255,255,255,0.06)] group-data-[variant=floating]:rounded-xl group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border group-data-[variant=inset]:rounded-xl group-data-[variant=inset]:shadow-[0_8px_24px_rgba(15,31,42,0.10)] group-data-[variant=inset]:ring-1 group-data-[variant=inset]:ring-sidebar-border"
         >
           {children}
         </div>
@@ -312,7 +306,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        "relative flex w-full min-w-0 flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
         className
       )}
       {...props}
@@ -481,7 +475,7 @@ const sidebarMenuButtonVariants = cva(
           "bg-transparent shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
       },
       size: {
-        default: "h-9 text-[13.5px]",
+        default: "h-10 text-[13.5px]",
         sm: "h-8 text-xs",
         lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
       },

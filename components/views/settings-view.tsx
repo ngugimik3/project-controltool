@@ -1,3 +1,4 @@
+import { EngineerRoster } from "@/components/engineer-roster";
 import { SubmitForm } from "@/components/forms";
 import { PageHeader } from "@/components/page-header";
 import { addProjectTypeAction } from "@/lib/actions/project";
@@ -23,8 +24,10 @@ export function SettingsView({
     <div className="view-stack">
       <PageHeader
         title="Settings"
-        subtitle="Backup, categories, roles, and activity"
+        subtitle="Engineers, backup, categories, roles, and activity"
       />
+
+      <EngineerRoster />
 
       <div className="card">
         <div className="ct">Backup</div>

@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
 import { requireUser } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
 import { prisma } from "@/lib/prisma";
 import { importBackup } from "@/lib/backup";
+import { createUserRecord } from "@/lib/users";
 import { normalizeRole, ROLE_LABEL } from "@/lib/roles";
 import { parseForm } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -37,26 +37,20 @@ export async function addUserAction(formData: FormData): Promise<ActionResult> {
   if (existing) return { error: "Username already exists." };
 
   try {
-    const result = await auth.api.signUpEmail({
-      body: {
-        name: parsed.data.name,
-        email: `${username}@users.project-control.local`,
-        password: parsed.data.password,
-        username,
-      },
-    });
-    const user =
-      result.user ??
-      (await prisma.user.findUnique({ where: { username }, select: { id: true } }));
-    if (!user) return { error: "Could not create that user." };
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { role: normalizeRole(parsed.data.role), active: true },
+    await createUserRecord({
+      name: parsed.data.name,
+      username,
+      password: parsed.data.password,
+      role: normalizeRole(parsed.data.role),
     });
   } catch (error) {
     console.error("add user failed", error);
-    return { error: "Could not create that user. The username may already be taken." };
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not create that user. The username may already be taken.",
+    };
   }
 
   await logActivity(actor.name, `Created user ${username}`);
@@ -81,11 +75,18 @@ export async function deleteUserAction(formData: FormData): Promise<ActionResult
   });
   if (!user) return { error: "That user was not found." };
   if (user.role === "superadmin") {
-    const count = await prisma.user.count({ where: { role: "superadmin" } });
-    if (count <= 1) return { error: "You cannot delete the last superadmin." };
+    const remaining = await prisma.user.count({
+      where: { role: "superadmin", active: true, id: { not: user.id } },
+    });
+    if (remaining === 0) {
+      return { error: "You cannot delete the last active superadmin." };
+    }
   }
 
-  await prisma.user.delete({ where: { id: user.id } });
+  await prisma.$transaction([
+    prisma.projectMember.deleteMany({ where: { userId: user.id } }),
+    prisma.user.delete({ where: { id: user.id } }),
+  ]);
   await logActivity(actor.name, `Deleted user ${user.username ?? user.id}`);
   revalidatePath("/", "layout");
   return { message: "User deleted." };
@@ -142,11 +143,14 @@ export async function setUserRoleAction(formData: FormData): Promise<ActionResul
   if (!target) return { error: "That user was not found." };
 
   const nextRole = normalizeRole(parsed.data.role);
+  if (target.id === actor.id && nextRole !== "superadmin") {
+    return { error: "You cannot change your own superadmin role." };
+  }
   if (target.role === "superadmin" && nextRole !== "superadmin" && target.active) {
-    const activeSuperadmins = await prisma.user.count({
-      where: { role: "superadmin", active: true },
+    const remaining = await prisma.user.count({
+      where: { role: "superadmin", active: true, id: { not: target.id } },
     });
-    if (activeSuperadmins <= 1) {
+    if (remaining === 0) {
       return { error: "You cannot demote the last active superadmin." };
     }
   }
@@ -182,10 +186,10 @@ export async function setUserActiveAction(formData: FormData): Promise<ActionRes
   });
   if (!target) return { error: "That user was not found." };
   if (!active && target.role === "superadmin") {
-    const activeSuperadmins = await prisma.user.count({
-      where: { role: "superadmin", active: true },
+    const remaining = await prisma.user.count({
+      where: { role: "superadmin", active: true, id: { not: target.id } },
     });
-    if (activeSuperadmins <= 1) {
+    if (remaining === 0) {
       return { error: "You cannot deactivate the last active superadmin." };
     }
   }

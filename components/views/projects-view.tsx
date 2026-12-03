@@ -198,15 +198,17 @@ export function ProjectsView({
             </span>
           ))}
         </div>
-        <SubmitForm action={addProjectTypeAction} submitLabel="Add category" resetOnSuccess>
-          <div className="grow" style={{ marginBottom: 0 }}>
-            <input
-              name="name"
-              placeholder="New category, e.g. Solar PV system"
-              style={{ maxWidth: 320 }}
-            />
-          </div>
-        </SubmitForm>
+        {isAdmin ? (
+          <SubmitForm action={addProjectTypeAction} submitLabel="Add category" resetOnSuccess>
+            <div className="grow" style={{ marginBottom: 0 }}>
+              <input
+                name="name"
+                placeholder="New category, e.g. Solar PV system"
+                style={{ maxWidth: 320 }}
+              />
+            </div>
+          </SubmitForm>
+        ) : null}
       </Collapsible>
     </div>
   );

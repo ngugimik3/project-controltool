@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
+import { memberError, seesAll } from "@/lib/membership";
 import { logActivity } from "@/lib/activity";
 import { getProject, getSettings, PROJECT_COOKIE } from "@/lib/data";
 import { blockers, stageLabel } from "@/lib/planner";
@@ -17,7 +18,7 @@ import { saveSetting } from "@/lib/settings";
 import type { ActionResult } from "@/lib/types";
 
 export async function selectProjectAction(projectId: string): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = z.string().min(1).safeParse(projectId);
   if (!parsed.success) return { error: "Select a valid project." };
 
@@ -26,6 +27,9 @@ export async function selectProjectAction(projectId: string): Promise<ActionResu
     select: { id: true },
   });
   if (!project) return { error: "That project no longer exists." };
+  if (await memberError(user, project.id)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   (await cookies()).set(PROJECT_COOKIE, project.id, {
     path: "/",
@@ -150,6 +154,11 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
         });
       }
     }
+    if (!seesAll(user.role)) {
+      await tx.projectMember.create({
+        data: { projectId: created.id, userId: user.id, addedBy: user.id },
+      });
+    }
     return created;
   });
 
@@ -211,7 +220,10 @@ export async function deleteProjectAction(formData: FormData): Promise<ActionRes
   });
   if (!project) return { error: "That project no longer exists." };
 
-  await prisma.project.delete({ where: { id: project.id } });
+  await prisma.$transaction([
+    prisma.projectMember.deleteMany({ where: { projectId: project.id } }),
+    prisma.project.delete({ where: { id: project.id } }),
+  ]);
   const cookieStore = await cookies();
   if (cookieStore.get(PROJECT_COOKIE)?.value === project.id) {
     cookieStore.delete(PROJECT_COOKIE);
@@ -222,7 +234,7 @@ export async function deleteProjectAction(formData: FormData): Promise<ActionRes
 }
 
 export async function saveProjectSpecAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -235,6 +247,9 @@ export async function saveProjectSpecAction(formData: FormData): Promise<ActionR
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid spec." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const result = await prisma.project.updateMany({
     where: { id: parsed.data.projectId },
@@ -252,7 +267,7 @@ export async function saveProjectSpecAction(formData: FormData): Promise<ActionR
 }
 
 export async function addParamAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -264,6 +279,9 @@ export async function addParamAction(formData: FormData): Promise<ActionResult> 
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid parameter." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const project = await prisma.project.findUnique({ where: { id: parsed.data.projectId } });
   if (!project) return { error: "That project no longer exists." };
@@ -274,7 +292,7 @@ export async function addParamAction(formData: FormData): Promise<ActionResult> 
 }
 
 export async function updateParamAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -287,6 +305,9 @@ export async function updateParamAction(formData: FormData): Promise<ActionResul
     formData,
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid parameter." };
+  if (await memberError(user, parsed.data.projectId)) {
+    return { error: "You are not appointed to that project." };
+  }
 
   const result = await prisma.param.updateMany({
     where: { id: parsed.data.paramId, projectId: parsed.data.projectId },
@@ -321,7 +342,7 @@ export async function deleteParamAction(formData: FormData): Promise<ActionResul
 }
 
 export async function addProjectTypeAction(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
+  const user = await requireUser("admin", "superadmin");
   const parsed = parseForm(
     z.object({ name: z.string().trim().min(1, "Type the category name first.").max(120) }),
     formData,

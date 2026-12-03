@@ -23,6 +23,7 @@ async function Content({
       selectedProjectId={project.id}
       projectId={project.id}
       projectName={project.name}
+      project={project}
     />
   );
 }

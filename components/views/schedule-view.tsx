@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { SubmitForm } from "@/components/forms";
+import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { ScheduleTimeline } from "@/components/schedule-timeline";
 import { TaskRow } from "@/components/task-row";
 import { addTaskAction, addTaskRoleAction } from "@/lib/actions/task";
 import { WBS } from "@/lib/defaults";
-import {
-  canDependOn,
-  derivedTaskStatus,
-  ganttDates,
-  ganttWindow,
-  sortedTasks,
-} from "@/lib/planner";
+import { canDependOn, ganttWindow, sortedTasks } from "@/lib/planner";
 import type { ProjectView, SettingsView } from "@/lib/types";
 import type { Role } from "@/lib/roles";
 
@@ -26,14 +21,7 @@ export function ScheduleView({
 }) {
   const tasks = sortedTasks(project.tasks);
   const window = ganttWindow(project);
-  const dates = ganttDates(window);
   const canDelete = role === "admin" || role === "superadmin";
-  const derived = tasks.map((task) => derivedTaskStatus(task));
-  const done = derived.filter((status) => status === 3).length;
-  const overdue = tasks.filter(
-    (task) => derivedTaskStatus(task) === 2 && task.status !== 2,
-  ).length;
-  const blocked = derived.filter((status) => status === 2).length;
 
   const roles = [
     ...new Set([
@@ -71,34 +59,13 @@ export function ScheduleView({
         }
       />
 
+      <ModuleDashboard module="schedule" project={project} />
+
       <datalist id="task-roles">
         {roles.map((item) => (
           <option key={item} value={item} />
         ))}
       </datalist>
-
-      <div className="schedule-stats">
-        <div className="schedule-stat">
-          <span className="schedule-stat-label">Done</span>
-          <strong>
-            {done}/{tasks.length}
-          </strong>
-        </div>
-        <div className={`schedule-stat${overdue ? " warn" : ""}`}>
-          <span className="schedule-stat-label">Overdue</span>
-          <strong>{overdue}</strong>
-        </div>
-        <div className={`schedule-stat${blocked ? " blocked" : ""}`}>
-          <span className="schedule-stat-label">Blocked</span>
-          <strong>{blocked}</strong>
-        </div>
-        <div className="schedule-stat">
-          <span className="schedule-stat-label">Window</span>
-          <strong>
-            {dates.from} → {dates.to}
-          </strong>
-        </div>
-      </div>
 
       <div className="card gantt-card">
         <div className="ct no-print">Timeline</div>
@@ -109,7 +76,7 @@ export function ScheduleView({
         <ScheduleTimeline project={project} tasks={tasks} ganttWindow={window} />
       </div>
 
-      <div className="card schedule-add-card">
+      <div className="card schedule-add-card" id="schedule-add">
         <div className="ct">Add task</div>
         <SubmitForm
           action={addTaskAction}

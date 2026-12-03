@@ -23,7 +23,7 @@ async function LoginGate() {
         </div>
         <div className="lc">
           <h2>Project Control</h2>
-          <p className="sub">Sign in to manage delivery from survey to handover.</p>
+          <p className="sub">Sign in to continue.</p>
           <ZohoButton />
           <LoginForm />
         </div>

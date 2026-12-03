@@ -24,14 +24,23 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b3a5c",
+  themeColor: "#4670FC",
 };
+
+const dashboardBoot = `try{var p=location.pathname.split("/").filter(Boolean).pop()||"";if(localStorage.getItem("pc:module-dashboard:"+p+":collapsed")==="1"){document.documentElement.setAttribute("data-dash-collapsed","1")}}catch(e){}`;
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${outfit.variable}`}>
+    <html
+      lang="en"
+      className={`${dmSans.variable} ${outfit.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: dashboardBoot }} />
+      </head>
       <body>
         {children}
         <ToastHost />

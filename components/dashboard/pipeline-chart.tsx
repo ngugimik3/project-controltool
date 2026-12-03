@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { StageSlice } from "@/lib/dashboard";
 import {
   AXIS_TICK,
@@ -19,17 +20,21 @@ import {
 } from "./chart-theme";
 
 export function PipelineChart({ data }: { data: StageSlice[] }) {
+  const isMobile = useIsMobile();
+
   return (
     <ResponsiveContainer width="100%" height={260}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
         <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="short"
-          tick={AXIS_TICK}
+          tick={{ ...AXIS_TICK, fontSize: isMobile ? 10 : AXIS_TICK.fontSize }}
           tickLine={false}
           axisLine={{ stroke: CHART.grid }}
           interval={0}
-          height={34}
+          angle={isMobile ? -35 : 0}
+          textAnchor={isMobile ? "end" : "middle"}
+          height={isMobile ? 48 : 34}
         />
         <YAxis
           allowDecimals={false}

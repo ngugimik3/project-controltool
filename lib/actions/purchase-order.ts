@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/roles";
 import { logActivity } from "@/lib/activity";
+import { memberError } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
 import { parseForm, zDate, zShortText } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -16,6 +16,7 @@ export async function addPurchaseOrderAction(formData: FormData): Promise<Action
       projectId: zShortText.min(1),
       item: z.string().trim().min(1).max(300),
       supplier: z.string().trim().min(1).max(300),
+      handledBy: zShortText.min(1, "Who is handling this order?"),
       needBy: zDate,
       promisedBy: zDate,
       cost: z.coerce.number().min(0, "Cost cannot be negative.").max(1_000_000_000),
@@ -25,6 +26,9 @@ export async function addPurchaseOrderAction(formData: FormData): Promise<Action
   if (parsed.error || !parsed.data) {
     return { error: parsed.error ?? "Fill in every purchase order field." };
   }
+
+  const denied = await memberError(user, parsed.data.projectId);
+  if (denied) return { error: denied };
 
   const project = await prisma.project.findUnique({
     where: { id: parsed.data.projectId },
@@ -42,6 +46,7 @@ export async function addPurchaseOrderAction(formData: FormData): Promise<Action
       cost: parsed.data.cost,
       status: 0,
       waybill: "",
+      handledBy: parsed.data.handledBy,
     },
   });
   await logActivity(user.name, `PO added: ${parsed.data.item}`);
@@ -50,7 +55,7 @@ export async function addPurchaseOrderAction(formData: FormData): Promise<Action
 }
 
 export async function savePurchaseOrderAction(formData: FormData): Promise<ActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = parseForm(
     z.object({
       projectId: zShortText.min(1),
@@ -62,6 +67,9 @@ export async function savePurchaseOrderAction(formData: FormData): Promise<Actio
   );
   if (parsed.error || !parsed.data) return { error: parsed.error ?? "Invalid purchase order." };
 
+  const denied = await memberError(user, parsed.data.projectId);
+  if (denied) return { error: denied };
+
   const po = await prisma.purchaseOrder.findFirst({
     where: { id: parsed.data.poId, projectId: parsed.data.projectId },
   });
@@ -69,17 +77,14 @@ export async function savePurchaseOrderAction(formData: FormData): Promise<Actio
 
   await prisma.purchaseOrder.update({
     where: { id: po.id },
-    data: { status: parsed.data.status, waybill: parsed.data.waybill },
+    data: { status: parsed.data.status, waybill: parsed.data.waybill, handledBy: user.name },
   });
   revalidatePath("/", "layout");
   return {};
 }
 
 export async function deletePurchaseOrderAction(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  if (!can(user.role, "admin", "superadmin")) {
-    return { error: "Only admins can delete purchase orders." };
-  }
+  await requireUser("admin", "superadmin");
   const parsed = parseForm(
     z.object({ projectId: zShortText.min(1), poId: zShortText.min(1) }),
     formData,

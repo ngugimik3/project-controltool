@@ -1,10 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ProjectNoteCategory } from "@/generated/prisma/enums";
-import { auth } from "@/lib/auth";
+import { getCurrentUser, type SessionUser } from "@/lib/auth";
+import { memberError, seesAll } from "@/lib/membership";
 import { prisma } from "@/lib/prisma";
 
 export type NoteState = { error?: string; ok?: boolean };
@@ -22,17 +22,19 @@ const schema = z.object({
   projectId: z.string().optional(),
 });
 
-async function getUser() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) throw new Error("Unauthorized");
-  const isAdmin = (session.user as { role?: string }).role === "admin";
-  return { id: session.user.id, isAdmin };
+async function getUser(): Promise<SessionUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Unauthorized");
+  return user;
 }
 
-async function assertCanModify(noteId: string, user: { id: string; isAdmin: boolean }) {
+async function assertCanModify(noteId: string, user: SessionUser) {
   const note = await prisma.projectNote.findUnique({ where: { id: noteId } });
   if (!note) throw new Error("Note not found");
-  if (note.createdById !== user.id && !user.isAdmin) throw new Error("Not allowed");
+  if (note.createdById !== user.id && !seesAll(user.role)) throw new Error("Not allowed");
+  if (note.projectId && (await memberError(user, note.projectId))) {
+    throw new Error("You are not appointed to that project.");
+  }
   return note;
 }
 
@@ -55,6 +57,10 @@ export async function saveNote(_: NoteState, formData: FormData): Promise<NoteSt
       category,
       projectId: projectId || null,
     };
+
+    if (projectId && (await memberError(user, projectId))) {
+      return { error: "You are not appointed to that project." };
+    }
 
     if (id) {
       await assertCanModify(id, user);

@@ -1,4 +1,5 @@
 import { Checklist } from "@/components/checklist";
+import { ModuleDashboard } from "@/components/module-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { ReviewForm, ReviewList } from "@/components/reviews";
 import { PlanVisitForm, VisitRow } from "@/components/visit-row";
@@ -16,8 +17,10 @@ export function SurveyView({ project, role }: { project: ProjectView; role: Role
         subtitle={`${project.name} · ${project.visits.length} visit${project.visits.length === 1 ? "" : "s"} logged`}
       />
 
+      <ModuleDashboard module="survey" project={project} />
+
       <div className="card">
-        <div className="ct">Previsits and site visits</div>
+        <div className="ct">Visits</div>
         {project.visits.length ? (
           <div className="visit-list">
             {project.visits.map((visit) => (
@@ -31,17 +34,17 @@ export function SurveyView({ project, role }: { project: ProjectView; role: Role
           </div>
         ) : (
           <div className="empty">
-            No site visits planned yet. Use the form below to plan the first one.
+            No visits yet.
           </div>
         )}
       </div>
 
-      <PlanVisitForm projectId={project.id} />
+      <PlanVisitForm projectId={project.id} id="survey-plan" />
 
-      <Checklist project={project} kind="survey" role={role} />
+      <Checklist project={project} kind="survey" role={role} id="survey-checklist" />
 
       <div className="card">
-        <div className="ct">Survey reviews and status updates</div>
+        <div className="ct">Reviews</div>
         <ReviewList reviews={reviews} />
         <ReviewForm projectId={project.id} keyName="survey" />
       </div>

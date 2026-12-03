@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { requireProjectAccess } from "@/lib/access";
-import { getProjectById } from "@/lib/data";
+import { getProjectById, getProjectOptions } from "@/lib/data";
 
 async function ProjectShell({
   children,
@@ -13,11 +13,18 @@ async function ProjectShell({
 }) {
   const { projectId } = await params;
   const { user } = await requireProjectAccess(projectId);
-  const project = await getProjectById(projectId);
+  const [project, options] = await Promise.all([
+    getProjectById(projectId),
+    getProjectOptions(),
+  ]);
   if (!project) notFound();
+  const projects = options.map((option) => ({
+    id: option.id,
+    name: option.name,
+  }));
 
   return (
-    <AppShell user={user} project={project}>
+    <AppShell user={user} project={project} projects={projects}>
       {children}
     </AppShell>
   );

@@ -43,7 +43,7 @@ export function LoginForm() {
             cursor: "pointer",
             fontSize: ".75rem",
             fontWeight: 600,
-            color: "#35a7f3",
+            color: "#4670FC",
           }}
         >
           {show ? "Hide" : "Show"}

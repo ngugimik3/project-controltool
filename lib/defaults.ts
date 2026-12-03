@@ -10,6 +10,7 @@ export const CHECK_LABELS: Record<string, string> = {
   tools: "Tools",
   parts: "Service parts",
   warranty: "Warranty support",
+  documents: "Documents",
 };
 
 export const WBS = [
